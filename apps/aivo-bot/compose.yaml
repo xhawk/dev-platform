@@ -1,0 +1,14 @@
+services:
+  aivo-bot:
+    image: aivo-bot:${IMAGE_TAG:-local}
+    build:
+      context: ./app
+    container_name: aivo-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      # Salaisuudet hostilta (ei repoon, ei imageen):
+      #   config/google/  token.json, credentials.json
+      #   config/wilmai/  config.json (WilmAI-kirjautuminen)
+      - ./config:/config:ro
