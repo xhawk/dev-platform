@@ -1,0 +1,19 @@
+# /etc/netplan/00-installer-config.yaml VM:llä (dev-platform, 192.168.50.28)
+# Staattinen IP, DNS Pi-holelle (192.168.50.2), gateway 192.168.50.1
+network:
+  ethernets:
+    eth0:
+      addresses:
+      - 192.168.50.28/24
+      match:
+        macaddress: bc:24:11:54:3b:33
+      nameservers:
+        addresses:
+        - 192.168.50.2
+        search:
+        - home
+      routes:
+      - to: default
+        via: 192.168.50.1
+      set-name: eth0
+  version: 2

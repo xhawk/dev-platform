@@ -22,3 +22,18 @@ Katso [docs/deployment.md](docs/deployment.md): jokainen sovellus asuu `/opt/app
 ## Pääsy Tailscale-kautta
 
 Katso [docs/tailscale-access.md](docs/tailscale-access.md).
+
+## Koodit ja asetukset tässä repossa
+
+VM:n konfiguraatiot on kaivettu käynnissä olevasta VM:stä ja tallennettu tänne palautusta varten:
+
+```
+proxmox/                 VM 120:n Proxmox-konfiguraatio + cloud-init
+server/                  VM:n järjestelmäasetukset (netplan, docker, tailscale, ssh)
+caddy/                   Caddy reverse proxy (Caddyfile, compose, conf.d)
+apps/orbit-frontend/     compose.yaml, deploy.sh, .env.example
+apps/test-service/       compose.yaml, deploy.sh, .env.example
+docs/restore.md          Vaiheittainen ohje: dev-platformin palautus tyhjästä
+```
+
+Salaisuudet (GHCR-tokenit, .env-arvot) eivät ole tässä — vain `.env.example`-pohjat. Katso [docs/restore.md](docs/restore.md).

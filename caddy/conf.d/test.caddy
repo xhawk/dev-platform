@@ -1,0 +1,3 @@
+test.home.arpa {
+	reverse_proxy test-service:3000
+}

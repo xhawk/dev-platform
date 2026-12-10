@@ -1,0 +1,10 @@
+{
+	local_certs
+	email off
+}
+
+:80 {
+	redir https://{host}{uri} 301
+}
+
+import /etc/caddy/conf.d/*.caddy

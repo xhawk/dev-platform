@@ -1,0 +1,3 @@
+orbit.home.arpa {
+	reverse_proxy orbit-frontend:8080
+}

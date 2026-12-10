@@ -1,0 +1,18 @@
+services:
+  orbit-frontend:
+    image: ghcr.io/xhawk/orbit-frontend:${IMAGE_TAG:-latest}
+    container_name: orbit-frontend
+    restart: unless-stopped
+    expose:
+      - "8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    group_add:
+      - "983"  # hostin docker-ryhmän gid
+    env_file:
+      - .env
+    networks:
+      - caddy_proxy
+networks:
+  caddy_proxy:
+    external: true

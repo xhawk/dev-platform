@@ -1,0 +1,17 @@
+# VM 120 cloud-init network-config (Proxmox: get_vm_cloudinit type=network)
+# Huom: lopullinen verkko VM:llä on /etc/netplan/00-installer-config.yaml (ks. server/)
+version: 1
+config:
+  - type: physical
+    name: eth0
+    mac_address: 'bc:24:11:54:3b:33'
+    subnets:
+    - type: static
+      address: '192.168.50.28'
+      netmask: '255.255.255.0'
+      gateway: '192.168.50.1'
+  - type: nameserver
+    address:
+    - '192.168.50.2'
+    search:
+    - 'home'

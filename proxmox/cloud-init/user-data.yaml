@@ -1,0 +1,13 @@
+#cloud-config
+# VM 120 cloud-init user-data (Proxmox: get_vm_cloudinit type=user)
+hostname: dev-platform
+manage_etc_hosts: true
+fqdn: dev-platform
+user: xhawk
+ssh_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICTbeC7k6r7EKp7lL6GyQ/5D/9vxVKgwaKUAhtQTz7N8 xhawk-vibe
+chpasswd:
+  expire: False
+users:
+  - default
+package_upgrade: true

@@ -1,0 +1,7 @@
+# Salaisuudet eivät repoon — .env-tiedostot sisältävät GHCR-tokenin
+.env
+**/.env
+*.env
+
+# VM:n todelliset arvot
+apps/*/.env

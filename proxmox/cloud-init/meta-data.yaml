@@ -1,0 +1,3 @@
+# VM 120 cloud-init meta-data (Proxmox: get_vm_cloudinit type=meta)
+# instance-id vaihtuu uudelleenluonnissa, joten sitä ei tarvitse säilyttää.
+instance-id: 1711c58f4bfb63a44e377ddef6c0a5ea6da035e3
