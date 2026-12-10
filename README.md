@@ -1,0 +1,24 @@
+# dev-platform
+
+Dokumentaatio dev-platformille (192.168.50.28) — Proxmox-VM (carinae, VM 120), jolla pyörii Docker-kontteja.
+
+- **LAN-IP:** 192.168.50.28 (staattinen, gateway 192.168.50.1)
+- **Tailscale-IP:** 100.123.237.50
+- **Isäntä:** carinae (Proxmox, 192.168.50.3)
+- **DNS:** nimi `*.home.arpa` ratkeaa Pi-holella (192.168.50.2)
+
+## Sovellukset
+
+| Nimi | Osoite | Kontti | Kuvaus |
+|---|---|---|---|
+| Orbit | https://orbit.home.arpa | `orbit-frontend` | Dashboard: näyttää dev-platformin Docker-kontit |
+| test-service | https://test.home.arpa | `test-service` | Health-check -palvelu |
+| Caddy | — | `caddy` | Reverse proxy, portit 80/443 |
+
+## Deployment-malli
+
+Katso [docs/deployment.md](docs/deployment.md): jokainen sovellus asuu `/opt/apps/<nimi>/` (compose.yaml + .env + deploy.sh), imagen lähde on GHCR, ja Caddy reitittää `*.home.arpa` -osoitteet `conf.d/*.caddy` -tiedostoilla.
+
+## Pääsy Tailscale-kautta
+
+Katso [docs/tailscale-access.md](docs/tailscale-access.md).
