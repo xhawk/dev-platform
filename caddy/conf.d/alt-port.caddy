@@ -1,0 +1,11 @@
+# Vaihtoehtoinen portti 8443 Tailscale-käyttöön: Funnel kaappaa ts.net-liikenteen
+# portissa 443, joten web-käyttöliittymät ovat Tailscale-verkossa lähinnä 8443:sta.
+# Esim. läppärillä (hosts: 100.123.237.50 orbit.home.arpa):
+#   https://orbit.home.arpa:8443/
+orbit.home.arpa:8443 {
+	reverse_proxy orbit-frontend:8080
+}
+
+test.home.arpa:8443 {
+	reverse_proxy test-service:3000
+}
