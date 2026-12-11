@@ -47,7 +47,7 @@ func packagePayload() string {
 	    "name": "test-service",
 	    "package_type": "container",
 	    "html_url": "https://github.com/xhawk/test-service/pkgs/container/test-service",
-	    "package_version": {"container_metadata": {"tag": "latest"}}
+	    "package_version": {"container_metadata": {"tags": ["latest", "abc1234"]}}
 	  },
 	  "repository": {"full_name": "xhawk/test-service", "owner": {"login": "xhawk"}},
 	  "registry": {"url": "https://ghcr.io"}
@@ -222,7 +222,7 @@ func TestImageMatchingVariants(t *testing.T) {
 	}
 	for i, c := range cases {
 		body := fmt.Sprintf(`{"action":"published",
-			"package":{"name":%q,"package_type":"container","package_version":{"container_metadata":{"tag":%q}}},
+			"package":{"name":%q,"package_type":"container","package_version":{"container_metadata":{"tags":[%q]}}},
 			"repository":{"owner":{"login":%q}},"registry":{"url":"https://ghcr.io"}}`,
 			c.name, c.tag, c.owner)
 		rec := do(t, h, signedRequest(t, "package", fmt.Sprintf("d-m%d", i), body, testSecret))

@@ -38,7 +38,7 @@ type PackageEvent struct {
 		HTMLURL        string `json:"html_url"`
 		PackageVersion struct {
 			ContainerMetadata struct {
-				Tag string `json:"tag"`
+				Tags []string `json:"tags"` // esim. ["latest", "abc1234"]
 			} `json:"container_metadata"`
 		} `json:"package_version"`
 	} `json:"package"`
@@ -187,7 +187,10 @@ func (h *Handler) verifySignature(header string, body []byte) bool {
 func (h *Handler) matchApplication(ev *PackageEvent) (*applications.Application, string) {
 	owner := strings.ToLower(ev.Repository.Owner.Login)
 	name := strings.ToLower(ev.Package.Name)
-	tag := ev.Package.PackageVersion.ContainerMetadata.Tag
+	tag := ""
+	if tags := ev.Package.PackageVersion.ContainerMetadata.Tags; len(tags) > 0 {
+		tag = tags[0]
+	}
 
 	var candidates []string
 	if owner != "" && name != "" {
