@@ -32,7 +32,8 @@ proxmox/                 VM 120:n Proxmox-konfiguraatio + cloud-init
 server/                  VM:n järjestelmäasetukset (netplan, docker, tailscale, ssh)
 caddy/                   Caddy reverse proxy (Caddyfile, compose, conf.d)
 apps/orbit-frontend/     compose.yaml, deploy.sh, .env.example
-apps/test-service/       compose.yaml, deploy.sh, .env.example
+# Huom: test-service on runtime-sovellus — sen compose/deploy.sh ovat vain
+# palvelimella (/opt/apps/test-service), ei tässä repossa.
 docs/restore.md          Vaiheittainen ohje: dev-platformin palautus tyhjästä
 ```
 

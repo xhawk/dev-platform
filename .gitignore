@@ -5,3 +5,7 @@
 
 # VM:n todelliset arvot
 apps/*/.env
+
+# Orbit Controllerin paikallinen tietokanta
+orbit/orbit.db
+orbit/orbit-server
