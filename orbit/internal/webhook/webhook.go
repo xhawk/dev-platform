@@ -87,9 +87,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 2. Tapahtumatyyppi: vain package-eventit.
+	// 2. Tapahtumatyyppi: vain package-eventit käsitellään, muut (esim. ping)
+	// hyväksytään 200:lla, jotta GitHub ei merkitse deliveryä epäonnistuneeksi.
 	if ev := r.Header.Get("X-GitHub-Event"); ev != "package" {
-		writeError(w, http.StatusBadRequest, "unsupported event type: "+ev)
+		log.Printf("webhook: ohitetaan event-tyyppi %q (delivery %s)", ev, deliveryID)
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ignored", "reason": "event=" + ev})
 		return
 	}
 

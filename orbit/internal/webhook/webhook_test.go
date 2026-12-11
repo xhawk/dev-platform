@@ -150,11 +150,23 @@ func TestInvalidSignature(t *testing.T) {
 	}
 }
 
-func TestWrongEventType(t *testing.T) {
-	h, _, _ := setup(t)
-	rec := do(t, h, signedRequest(t, "push", "d-push", packagePayload(), testSecret))
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("code=%d body=%s", rec.Code, rec.Body.String())
+func TestWrongEventTypeIgnored(t *testing.T) {
+	h, st, q := setup(t)
+	// ping (webhookin luonnin yhteydessä) ja muut eventit -> 200 ignored
+	for _, ev := range []string{"ping", "push"} {
+		rec := do(t, h, signedRequest(t, ev, "d-"+ev, packagePayload(), testSecret))
+		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"status":"ignored"`) {
+			t.Fatalf("%s: code=%d body=%s", ev, rec.Code, rec.Body.String())
+		}
+	}
+	exists, _ := st.DeliveryExists("d-ping")
+	if exists {
+		t.Fatal("ignored event should not record delivery")
+	}
+	select {
+	case <-q.Jobs():
+		t.Fatal("ignored event should not enqueue")
+	default:
 	}
 }
 
