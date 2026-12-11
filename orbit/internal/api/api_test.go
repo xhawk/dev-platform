@@ -16,7 +16,7 @@ func newTestServer(t *testing.T) *Server {
 	reg := &applications.Registry{Applications: []applications.Application{
 		{Name: "orbit-frontend", Image: "ghcr.io/xhawk/orbit-frontend",
 			Compose: applications.Compose{Path: "/opt/apps/orbit-frontend", Service: "orbit-frontend"},
-			Domain:  "orbit.home.arpa"},
+			Domain:  "orbit.home.arpa", Internal: true},
 		{Name: "test-service", Image: "ghcr.io/xhawk/test-service",
 			Compose: applications.Compose{Path: "/opt/apps/test-service", Service: "test-service"},
 			Domain:  "test.home.arpa"},
@@ -29,7 +29,7 @@ func newTestServer(t *testing.T) *Server {
 	for _, a := range reg.Applications {
 		if err := st.UpsertApplication(store.Application{
 			Name: a.Name, Image: a.Image, ComposePath: a.Compose.Path,
-			ComposeService: a.Compose.Service, Domain: a.Domain,
+			ComposeService: a.Compose.Service, Domain: a.Domain, Internal: a.Internal,
 		}); err != nil {
 			t.Fatalf("upsert: %v", err)
 		}
@@ -61,20 +61,38 @@ func TestHealthz(t *testing.T) {
 
 func TestListApplications(t *testing.T) {
 	srv := newTestServer(t)
+	// Oletus: vain käyttäjän sovellukset (internal=true jää pois).
 	code, body := get(t, srv, "/api/applications")
 	if code != http.StatusOK {
 		t.Fatalf("code=%d body=%v", code, body)
 	}
 	apps, ok := body["applications"].([]any)
+	if !ok || len(apps) != 1 {
+		t.Fatalf("expected 1 non-internal application, got %v", body)
+	}
+	m := apps[0].(map[string]any)
+	if m["name"] != "test-service" {
+		t.Fatalf("expected only test-service, got %v", m["name"])
+	}
+	if m["status"] != "unknown" {
+		t.Fatalf("expected initial status unknown, got %v", m["status"])
+	}
+
+	// ?all=true palauttaa myös alustan sovellukset.
+	code, body = get(t, srv, "/api/applications?all=true")
+	if code != http.StatusOK {
+		t.Fatalf("all=true: code=%d body=%v", code, body)
+	}
+	apps, ok = body["applications"].([]any)
 	if !ok || len(apps) != 2 {
-		t.Fatalf("expected 2 applications, got %v", body)
+		t.Fatalf("expected 2 applications with all=true, got %v", body)
 	}
 	names := map[string]bool{}
 	for _, a := range apps {
-		m := a.(map[string]any)
-		names[m["name"].(string)] = true
-		if m["status"] != "unknown" {
-			t.Fatalf("expected initial status unknown, got %v", m["status"])
+		am := a.(map[string]any)
+		names[am["name"].(string)] = true
+		if am["name"] == "orbit-frontend" && am["internal"] != true {
+			t.Fatalf("orbit-frontend should be marked internal: %v", am)
 		}
 	}
 	if !names["orbit-frontend"] || !names["test-service"] {

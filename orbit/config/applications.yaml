@@ -9,6 +9,7 @@ applications:
       path: /opt/apps/orbit-frontend
       service: orbit-frontend
     domain: orbit.home.arpa
+    internal: true   # alustan oma sovellus — ei näy orbitin käyttäjälle
 
   - name: test-service
     image: ghcr.io/xhawk/test-service

@@ -17,11 +17,14 @@ type Compose struct {
 }
 
 // Application on yksi rekisteröity Orbit-sovellus.
+// Internal=true merkitsee alustan omaa sovellusta (esim. orbit-frontend),
+// joka ei näy orbitin käyttäjälle näkyvässä sovelluslistassa.
 type Application struct {
-	Name    string  `yaml:"name"`
-	Image   string  `yaml:"image"`
-	Compose Compose `yaml:"compose"`
-	Domain  string  `yaml:"domain"`
+	Name     string  `yaml:"name"`
+	Image    string  `yaml:"image"`
+	Compose  Compose `yaml:"compose"`
+	Domain   string  `yaml:"domain"`
+	Internal bool    `yaml:"internal"`
 }
 
 // Registry on ladattu sovellusrekisteri.

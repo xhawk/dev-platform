@@ -77,7 +77,7 @@ Flagit `-config`, `-db`, `-addr` toimivat myös suoraan.
 
 ### Tietokanta (SQLite)
 
-- `applications` — name, image, compose_path, compose_service, domain, current_digest, previous_digest, status
+- `applications` — name, image, compose_path, compose_service, domain, internal, current_digest, previous_digest, status
 - `deployments` — application, image_digest, status (running/succeeded/failed/rolled_back), started_at, finished_at, error
 - `webhook_deliveries` — GitHub delivery ID:t duplikaattien estoa varten (vaihe 2)
 
@@ -90,6 +90,11 @@ Käynnistyksessä rekisterin sovellukset synkronoidaan tietokantaan
 Orbit hallitsee vain deployattavaa image-versiota (digest), ei koko
 Compose-konfiguraatiota — `/opt/apps/<sovellus>/compose.yaml` ja Caddy
 pysyvät ennallaan.
+
+Kenttä `internal: true` merkitsee alustan oman sovelluksen (esim.
+`orbit-frontend`): se ei näy `GET /api/applications` -vastauksessa
+(orbitin käyttäjän näkymä), mutta näkyy admin-käytössä parametrilla
+`GET /api/applications?all=true` ja yksittäishaussa.
 
 ### Testit
 

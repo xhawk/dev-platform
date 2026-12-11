@@ -65,6 +65,7 @@ func main() {
 			ComposePath:    a.Compose.Path,
 			ComposeService: a.Compose.Service,
 			Domain:         a.Domain,
+			Internal:       a.Internal,
 		}); err != nil {
 			log.Fatalf("upsert application %s: %v", a.Name, err)
 		}

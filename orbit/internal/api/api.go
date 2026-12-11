@@ -52,6 +52,17 @@ func (s *Server) handleListApplications(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusInternalServerError, "list applications: "+err.Error())
 		return
 	}
+	// Oletuksena vain käyttäjän sovellukset; alustan omat (internal=true)
+	// sovellukset saa mukaan parametrilla ?all=true (admin-näkymä).
+	if r.URL.Query().Get("all") != "true" {
+		filtered := make([]store.Application, 0, len(apps))
+		for _, a := range apps {
+			if !a.Internal {
+				filtered = append(filtered, a)
+			}
+		}
+		apps = filtered
+	}
 	if apps == nil {
 		apps = []store.Application{}
 	}

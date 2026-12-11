@@ -18,4 +18,13 @@ func TestRepoConfigLoads(t *testing.T) {
 			t.Fatalf("ByImage should match registered image %q with tag", app.Image)
 		}
 	}
+	// orbit-frontend on alustan oma sovellus (internal), test-service ei ole.
+	fe, _ := reg.ByName("orbit-frontend")
+	if !fe.Internal {
+		t.Fatalf("orbit-frontend should be marked internal in repo config")
+	}
+	ts, _ := reg.ByName("test-service")
+	if ts.Internal {
+		t.Fatalf("test-service should not be internal")
+	}
 }

@@ -17,6 +17,7 @@ type Application struct {
 	ComposePath    string `json:"compose_path"`
 	ComposeService string `json:"compose_service"`
 	Domain         string `json:"domain"`
+	Internal       bool   `json:"internal"`
 	CurrentDigest  string `json:"current_digest"`
 	PreviousDigest string `json:"previous_digest"`
 	Status         string `json:"status"`
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS applications (
     compose_path    TEXT NOT NULL,
     compose_service TEXT NOT NULL,
     domain          TEXT NOT NULL,
+    internal        INTEGER NOT NULL DEFAULT 0,
     current_digest  TEXT NOT NULL DEFAULT '',
     previous_digest TEXT NOT NULL DEFAULT '',
     status          TEXT NOT NULL DEFAULT 'unknown'
@@ -91,6 +93,18 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+	// Migraatio: lisää internal-sarake vanhoihin tietokantoihin.
+	var hasInternal int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('applications') WHERE name = 'internal'`).Scan(&hasInternal); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("check applications.internal: %w", err)
+	}
+	if hasInternal == 0 {
+		if _, err := db.Exec(`ALTER TABLE applications ADD COLUMN internal INTEGER NOT NULL DEFAULT 0`); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("migrate applications.internal: %w", err)
+		}
+	}
 	return &Store{db: db}, nil
 }
 
@@ -101,20 +115,28 @@ func (s *Store) Close() error { return s.db.Close() }
 // muuttuvat kentät säilyttäen digestit ja statuksen).
 func (s *Store) UpsertApplication(a Application) error {
 	_, err := s.db.Exec(`
-		INSERT INTO applications (name, image, compose_path, compose_service, domain, status)
-		VALUES (?, ?, ?, ?, ?, 'unknown')
+		INSERT INTO applications (name, image, compose_path, compose_service, domain, internal, status)
+		VALUES (?, ?, ?, ?, ?, ?, 'unknown')
 		ON CONFLICT(name) DO UPDATE SET
 			image = excluded.image,
 			compose_path = excluded.compose_path,
 			compose_service = excluded.compose_service,
-			domain = excluded.domain`,
-		a.Name, a.Image, a.ComposePath, a.ComposeService, a.Domain)
+			domain = excluded.domain,
+			internal = excluded.internal`,
+		a.Name, a.Image, a.ComposePath, a.ComposeService, a.Domain, boolToInt(a.Internal))
 	return err
+}
+
+func boolToInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // ListApplications palauttaa kaikki sovellukset.
 func (s *Store) ListApplications() ([]Application, error) {
-	rows, err := s.db.Query(`SELECT name, image, compose_path, compose_service, domain,
+	rows, err := s.db.Query(`SELECT name, image, compose_path, compose_service, domain, internal,
 		current_digest, previous_digest, status FROM applications ORDER BY name`)
 	if err != nil {
 		return nil, err
@@ -123,10 +145,12 @@ func (s *Store) ListApplications() ([]Application, error) {
 	var out []Application
 	for rows.Next() {
 		var a Application
-		if err := rows.Scan(&a.Name, &a.Image, &a.ComposePath, &a.ComposeService, &a.Domain,
+		var internal int
+		if err := rows.Scan(&a.Name, &a.Image, &a.ComposePath, &a.ComposeService, &a.Domain, &internal,
 			&a.CurrentDigest, &a.PreviousDigest, &a.Status); err != nil {
 			return nil, err
 		}
+		a.Internal = internal == 1
 		out = append(out, a)
 	}
 	return out, rows.Err()
@@ -135,9 +159,10 @@ func (s *Store) ListApplications() ([]Application, error) {
 // GetApplication palauttaa yksittäisen sovelluksen.
 func (s *Store) GetApplication(name string) (*Application, error) {
 	var a Application
-	err := s.db.QueryRow(`SELECT name, image, compose_path, compose_service, domain,
+	var internal int
+	err := s.db.QueryRow(`SELECT name, image, compose_path, compose_service, domain, internal,
 		current_digest, previous_digest, status FROM applications WHERE name = ?`, name).
-		Scan(&a.Name, &a.Image, &a.ComposePath, &a.ComposeService, &a.Domain,
+		Scan(&a.Name, &a.Image, &a.ComposePath, &a.ComposeService, &a.Domain, &internal,
 			&a.CurrentDigest, &a.PreviousDigest, &a.Status)
 	if err == sql.ErrNoRows {
 		return nil, nil
@@ -145,6 +170,7 @@ func (s *Store) GetApplication(name string) (*Application, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.Internal = internal == 1
 	return &a, nil
 }
 

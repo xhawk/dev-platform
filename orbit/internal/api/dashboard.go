@@ -67,12 +67,12 @@ async function refresh() {
   const errEl = document.getElementById('err');
   try {
     const [apps, deps, dels] = await Promise.all([
-      get('/api/applications'), get('/api/deployments'), get('/api/webhooks/deliveries')
+      get('/api/applications?all=true'), get('/api/deployments'), get('/api/webhooks/deliveries')
     ]);
     errEl.textContent = '';
     document.getElementById('ts').textContent = new Date().toLocaleTimeString('fi-FI');
 
-    document.querySelector('#apps tbody').innerHTML = apps.applications.map(a => '<tr><td>' + esc(a.name) +
+    document.querySelector('#apps tbody').innerHTML = apps.applications.map(a => '<tr><td>' + esc(a.name) + (a.internal ? ' <span class="muted">(alusta)</span>' : '') +
       '</td><td>' + esc(a.domain) + '</td><td><span class="badge ' + esc(a.status) + '">' + esc(a.status) +
       '</span></td><td><code>' + short(a.current_digest) + '</code></td><td><code>' + short(a.previous_digest) +
       '</code></td></tr>').join('');
