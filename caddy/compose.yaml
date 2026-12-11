@@ -11,6 +11,8 @@ services:
       - ./conf.d:/etc/caddy/conf.d:ro
       - caddy_data:/data
       - caddy_config:/config
+      # Tailscale-sertinhallinta (*.ts.net -saitit): caddytls.Tailscale
+      - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock:ro
     networks:
       - caddy_proxy
 volumes:

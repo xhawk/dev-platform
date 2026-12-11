@@ -1,0 +1,9 @@
+# Orbit-webi Tailscale-osoitteella (MagicDNS ratkaisee nimen suoraan 100.123.237.50:ksi).
+# Julkinen https://dev-platform.tailcfd11e.ts.net menee yhä Funnelin kautta
+# webhook-porttiin 8081 — tämä saitti ei siis näy julkisesti.
+# Sertti tulee Tailscale CA:lta (caddytls.Tailscale) — vaatii että
+# /var/run/tailscale/tailscaled.sock on mountattu Caddy-konttiin (ks. compose.yaml).
+# Julkisesti sama nimi menee Funneliin (webhook-portti 8081).
+dev-platform.tailcfd11e.ts.net {
+	reverse_proxy orbit-frontend:8080
+}
