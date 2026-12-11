@@ -17,7 +17,7 @@ Dokumentaatio dev-platformille (192.168.50.28) — Proxmox-VM (carinae, VM 120),
 
 ## Deployment-malli
 
-Katso [docs/deployment.md](docs/deployment.md): jokainen sovellus asuu `/opt/apps/<nimi>/` (compose.yaml + .env + deploy.sh), imagen lähde on GHCR, ja Caddy reitittää `*.home.arpa` -osoitteet `conf.d/*.caddy` -tiedostoilla.
+Katso [docs/deployment.md](docs/deployment.md): jokainen sovellus asuu `/opt/apps/<nimi>/` (compose.yaml + .env), imagen lähde on GHCR, ja Caddy reitittää `*.home.arpa` -osoitteet `conf.d/*.caddy` -tiedostoilla. Käyttöönoton hoitaa **Orbit Controller** (`orbit/`, ks. [docs/orbit-controller.md](docs/orbit-controller.md)): GitHubin GHCR-julkaisun webhook laukaisee deploymentin (pull, compose up, health check, rollback).
 
 ## Pääsy Tailscale-kautta
 
@@ -34,6 +34,9 @@ caddy/                   Caddy reverse proxy (Caddyfile, compose, conf.d)
 apps/orbit-frontend/     compose.yaml, deploy.sh, .env.example
 # Huom: test-service on runtime-sovellus — sen compose/deploy.sh ovat vain
 # palvelimella (/opt/apps/test-service), ei tässä repossa.
+orbit/                   Orbit Controller (Go): webhook, GHCR, deployment-moottori, dashboard
+docs/deployment.md       Deployment-malli (Orbit + vanha SSH-malli)
+docs/orbit-controller.md Orbit Controllerin dokumentaatio (vaiheet 1–6)
 docs/restore.md          Vaiheittainen ohje: dev-platformin palautus tyhjästä
 ```
 

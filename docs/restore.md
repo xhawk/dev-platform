@@ -57,14 +57,27 @@ cd /opt/caddy && sudo docker compose up -d
 ```bash
 for app in orbit-frontend test-service; do
   sudo mkdir -p /opt/apps/$app
-  sudo cp apps/$app/compose.yaml apps/$app/deploy.sh /opt/apps/$app/
+  sudo cp apps/$app/compose.yaml /opt/apps/$app/
   sudo cp apps/$app/.env.example /opt/apps/$app/.env   # täytä GHCR_USER/GHCR_TOKEN käsin!
-  sudo chmod +x /opt/apps/$app/deploy.sh
-  cd /opt/apps/$app && sudo ./deploy.sh
+  cd /opt/apps/$app && sudo docker compose up -d
 done
 ```
 
 `.env` EI mene repoon — GHCR_TOKEN on henkilökohtainen PAT (read:packages), ks. `apps/*/.env.example`.
+
+## 5b. Orbit Controller
+
+```bash
+sudo mkdir -p /opt/orbit /var/lib/orbit /etc/orbit
+cd orbit && go build -o /opt/orbit/orbit-server ./cmd/orbit-server
+sudo cp orbit/config/applications.yaml /opt/orbit/config/
+sudo cp orbit/deploy/orbit-server.service /etc/systemd/system/
+sudo cp orbit/deploy/orbit.env.example /etc/orbit/orbit.env   # täytä ORBIT_WEBHOOK_SECRET, GHCR_USER, GHCR_READ_TOKEN; chmod 600
+sudo systemctl daemon-reload && sudo systemctl enable --now orbit-server
+sudo sh orbit/deploy/setup-funnel.sh    # Tailscale Funnel 443 → 127.0.0.1:8081
+```
+
+Ks. [orbit-controller.md](orbit-controller.md).
 
 ## 6. DNS ja reititys
 
@@ -83,5 +96,5 @@ tailscale status                # 100.123.237.50, BackendState Running
 
 ## Huomioita
 - orbit-frontend tarvitsee docker.sockin (read-only) ja group_add 983 (hostin docker-gid) — ks. compose.yaml
-- deploy.sh tekee health checkin ja rollbackin edelliseen imageen jos health failaa
-- GitHub Actions -deploy (ks. docs/deployment.md) ajaa saman deploy.sh:n Tailscale+SSH-yhteydellä
+- Orbit Controller tekee health checkin ja rollbackin edelliseen digestiin jos uusi versio failaa (ks. docs/orbit-controller.md)
+- Deployment tulee GHCR-julkaisun webhookilla (ei enää SSH:ta); vanha malli: docs/deployment.md

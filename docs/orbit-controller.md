@@ -58,6 +58,7 @@ ORBIT_ADDR=127.0.0.1:8090 \
 ORBIT_WEBHOOK_SECRET=<github-webhook-secret> \
 GHCR_USER=<ghcr-user> GHCR_READ_TOKEN=<ghcr-read-token> \
 ./orbit-server
+# admin API: 127.0.0.1:8090, julkinen webhook: 127.0.0.1:8081 (Funnel → 8081)
 ```
 
 Flagit `-config`, `-db`, `-addr` toimivat myös suoraan.
@@ -110,11 +111,69 @@ imagen paikalliseen Dockeriin — ei SSH:ta, ei Actions-deployta.
 - Työntekijä ketjuttaa: webhook → resolve digest → pull → deployment-rivi
   digestillä (tila `queued`, vaihe 4 ajaa Compose-deployn). Virhe → tila `failed` + error.
 
-## Seuraavat vaiheet
+## Vaihe 4 (toteutettu): deployment engine
 
-4. Deployment engine (Compose, IMAGE_REF/digest -päivitys, health check, rollback)
-4. Deployment engine (Compose, IMAGE_REF/digest -päivitys, health check, rollback)
-5. Tailscale Funnel eristetyllä webhook-listenerillä
-6. Frontend-integraatio (deployment-status ja historia käyttöliittymään)
+`internal/deployment.Engine` ajaa koko deployn:
+
+1. Tallennetaan edellinen `current_digest`.
+2. Uusi image tagataan paikallisesti digestistä: `docker tag <repo>@sha256:... <repo>:orbit-<12 merkkiä>`.
+3. `IMAGE_TAG=orbit-<...>` päivitetään sovelluksen `/opt/apps/<app>/.env`-tiedostoon
+   (`UpsertEnv` säilyttää muut rivit, esim. GHCR-tokenin; oikeudet 0600).
+4. `docker compose -f <composePath>/compose.yaml up -d <service>`.
+5. Health check: `docker inspect` -pollaus (kelpaa `healthy` tai `running`), timeout 90 s.
+
+- Onnistui → `current_digest`/`previous_digest` ja status `running` kantaan, deployment `succeeded`.
+- Health check kaatui → rollback: `IMAGE_TAG` takaisin vanhaan, `compose up -d` uudelleen,
+  deployment `rolled_back` virheellä. Vanhaa imagea ei poisteta.
+- Compose up kaatui ennen health checkiä → deployment `failed`, sovellus `failed`.
+
+Komentojen ajo kulkee jaetun `internal/shell.Runner`-rajapinnan kautta
+(tuotannossa `shell.ExecRunner`, testeissä fake) — webhook ei pääse suorittamaan
+mielivaltaisia komentoja.
+
+## Vaihe 5 (toteutettu): Tailscale Funnel + eristetty webhook-listener
+
+Orbit-server kuuntelee kahta osoitetta:
+
+```
+Internet → Tailscale Funnel :443 → 127.0.0.1:8081 (vain POST /webhooks/github)
+                                            → 127.0.0.1:8090 (admin API, vain yksityinen verkko/Tailscale)
+```
+
+- `-webhook-addr` / `ORBIT_WEBHOOK_ADDR` (oletus `127.0.0.1:8081`): `webhook.PublicMux`
+  palvelee VAIN `POST /webhooks/github` -reitityksen — `/api/*` ei ole julkisessa listenerissä.
+- `-addr` / `ORBIT_ADDR` (oletus `127.0.0.1:8090`): täysi admin-rajapinta, vain sisäverkko.
+- Funnel-asetus VM 120:lla: `sudo sh orbit/deploy/setup-funnel.sh`
+  (`tailscale funnel --bg 8081` → `https://dev-platform.tailcfd11e.ts.net` → localhost:8081).
+
+Asennus VM:lle: `orbit/deploy/orbit-server.service` (systemd, EnvironmentFile `/etc/orbit/orbit.env`)
+ja `orbit/deploy/orbit.env.example` (salaisuudet: `ORBIT_WEBHOOK_SECRET`, `GHCR_USER`, `GHCR_READ_TOKEN` — ei repoon).
+
+GitHub-repossa webhook: Payload URL `https://dev-platform.tailcfd11e.ts.net/webhooks/github`,
+Content type `application/json`, Secret = `ORBIT_WEBHOOK_SECRET`, eventiksi vain **Package**.
+
+## Vaihe 6 (toteutettu): dashboard-käyttöliittymä
+
+Orbit-server palvelee admin-rajapinnan juurella (`GET /`) sisäänrakennetun
+dashboardin (`internal/api/dashboard.go`), joka pollaa 5 s välein:
+
+- `GET /api/applications` — sovellukset: status, domain, nykyinen/edellinen digest
+- `GET /api/deployments` — deployment-historia: status-badge (queued/running/succeeded/failed/rolled_back), image-digest, aikaleimat, virhe
+- `GET /api/webhooks/deliveries` — vastaanotetut GitHub-tapahtumat
+
+Dashboard on staattinen HTML/JS, ei erillistä frontend-buildia. Näkyvissä vain
+admin-rajapinnasta (127.0.0.1:8090); julkinen Funnel -listener ei palvele sitä.
+Caddyn kautta näkyviin esim. `caddy/conf.d/orbit-dashboard.caddy.example`.
+
+## Koko ketju valmis (vaiheet 1–6)
+
+## Täysi ketju
+
+```
+GitHub package event → POST /webhooks/github (HMAC, dedup)
+  → jono → resolve digest (GHCR API) → docker pull @sha256:...
+  → docker tag orbit-<digest12> → IMAGE_TAG .env → compose up -d
+  → health check → succeeded / rollback
+```
 
 Ks. myös `docs/deployment.md` (nykyinen malli).

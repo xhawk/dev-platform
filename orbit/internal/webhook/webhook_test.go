@@ -224,6 +224,28 @@ func TestImageMatchingVariants(t *testing.T) {
 	}
 }
 
+func TestPublicMuxOnlyExposesWebhook(t *testing.T) {
+	h, _, _ := setup(t)
+	mux := PublicMux(h)
+
+	// Hallintapolut eivät ole julkisessa listenerissä
+	for _, path := range []string{"/", "/api/applications", "/api/deployments", "/healthz", "/webhooks/github"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code == http.StatusOK {
+			t.Fatalf("GET %s should not be served publicly, got 200", path)
+		}
+	}
+
+	// Webhook toimii myös julkisen muxin kautta
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, signedRequest(t, "package", "d-pub", packagePayload(), testSecret))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"status":"accepted"`) {
+		t.Fatalf("public webhook: code=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
 func TestQueueFull(t *testing.T) {
 	h, _, q := setup(t)
 	full := deployment.NewQueue(1)

@@ -53,6 +53,16 @@ type PackageEvent struct {
 	} `json:"registry"`
 }
 
+// PublicMux palauttaa julkisen webhook-listenerin HTTP-muxin.
+// Se palvelee VAIN osoitetta POST /webhooks/github — hallintarajapinta
+// (/api/...) ei ole tässä listenerissä lainkaan. Tailscale Funnel
+// ohjaa julkisen :443-liikenteen tähän listeneriin (esim. 127.0.0.1:8081).
+func PublicMux(h *Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("POST /webhooks/github", h)
+	return mux
+}
+
 // Handler on GitHub-webhookin HTTP-käsittelijä.
 type Handler struct {
 	secret []byte

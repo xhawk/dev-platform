@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/xhawk/dev-platform/orbit/internal/shell"
 )
 
 // DefaultBaseURL on GHCR:n API-osoite.
@@ -26,18 +28,13 @@ const manifestAcceptTypes = "application/vnd.oci.image.index.v1+json, " +
 	"application/vnd.oci.image.manifest.v1+json, " +
 	"application/vnd.docker.distribution.manifest.v2+json"
 
-// CommandRunner ajaa paikallisia komentoja (docker). Testit voivat fakeata tämän.
-type CommandRunner interface {
-	Run(stdin, name string, args ...string) error
-}
-
 // Client on rekisteri-asiakas.
 type Client struct {
 	BaseURL  string // esim. https://ghcr.io
 	Username string // GHCR_USER
 	Token    string // GHCR_READ_TOKEN
 	HTTP     *http.Client
-	Runner   CommandRunner
+	Runner   shell.Runner
 }
 
 // NewClient luo GHCR-asiakkaan read-only -tunnuksilla.
@@ -47,7 +44,7 @@ func NewClient(username, token string) *Client {
 		Username: username,
 		Token:    token,
 		HTTP:     &http.Client{Timeout: 30 * time.Second},
-		Runner:   ExecRunner{},
+		Runner:   shell.ExecRunner{},
 	}
 }
 
@@ -150,11 +147,11 @@ func (c *Client) Pull(imageRef string) error {
 	}
 
 	if c.Username != "" || c.Token != "" {
-		if err := c.Runner.Run(c.Token, "docker", "login", host, "-u", c.Username, "--password-stdin"); err != nil {
+		if _, err := c.Runner.Run(c.Token, "docker", "login", host, "-u", c.Username, "--password-stdin"); err != nil {
 			return fmt.Errorf("docker login %s: %w", host, err)
 		}
 	}
-	if err := c.Runner.Run("", "docker", "pull", pinRef); err != nil {
+	if _, err := c.Runner.Run("", "docker", "pull", pinRef); err != nil {
 		return fmt.Errorf("docker pull %s: %w", pinRef, err)
 	}
 	return nil

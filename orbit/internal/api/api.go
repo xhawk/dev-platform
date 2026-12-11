@@ -33,6 +33,7 @@ func (s *Server) routes(webhookHandler http.Handler) {
 	s.mux.HandleFunc("GET /api/applications/{name}/deployments", s.handleListAppDeployments)
 	s.mux.HandleFunc("GET /api/deployments", s.handleListDeployments)
 	s.mux.HandleFunc("GET /api/webhooks/deliveries", s.handleListDeliveries)
+	s.mux.Handle("GET /", Dashboard())
 	if webhookHandler != nil {
 		s.mux.Handle("POST /webhooks/github", webhookHandler)
 	}

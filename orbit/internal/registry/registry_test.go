@@ -123,13 +123,13 @@ type fakeRunner struct {
 	failOn   string
 }
 
-func (f *fakeRunner) Run(stdin, name string, args ...string) error {
+func (f *fakeRunner) Run(stdin, name string, args ...string) (string, error) {
 	f.commands = append(f.commands, name+" "+strings.Join(args, " "))
 	f.stdins = append(f.stdins, stdin)
 	if f.failOn != "" && strings.Contains(f.commands[len(f.commands)-1], f.failOn) {
-		return fmt.Errorf("simulated failure on %s", f.failOn)
+		return "", fmt.Errorf("simulated failure on %s", f.failOn)
 	}
-	return nil
+	return "", nil
 }
 
 func TestPullWithDigest(t *testing.T) {

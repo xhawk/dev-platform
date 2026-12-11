@@ -1,0 +1,9 @@
+# Esimerkki: Orbit Dashboard näkyviin Caddyn kautta Tailscale-verkossa.
+# Admin API (127.0.0.1:8090) ei saa olla julkisen Funnelin takana —
+# vain tämä dashboard-reitti Caddyn kautta, esim.:
+#
+#   orbit-api.home.arpa {
+#       reverse_proxy 100.123.237.50:8090
+#   }
+#
+# Lisää DNS-tietue Pi-holeen: orbit-api.home.arpa → 192.168.50.28

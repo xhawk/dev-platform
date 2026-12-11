@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/xhawk/dev-platform/orbit/internal/applications"
@@ -134,6 +135,25 @@ func TestWebhookEndpointMountedAndDeliveriesListed(t *testing.T) {
 	srv.Handler().ServeHTTP(rec, req)
 	if rec.Code == http.StatusOK {
 		t.Fatalf("webhook should not be mounted, got %d", rec.Code)
+	}
+}
+
+func TestDashboardServed(t *testing.T) {
+	srv := newTestServer(t)
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("code=%d", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("content-type=%s", ct)
+	}
+	body := rec.Body.String()
+	for _, marker := range []string{"Orbit Dashboard", "/api/applications", "/api/deployments", "/api/webhooks/deliveries"} {
+		if !strings.Contains(body, marker) {
+			t.Fatalf("dashboard missing %q", marker)
+		}
 	}
 }
 
