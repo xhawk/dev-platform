@@ -88,19 +88,22 @@ func main() {
 				continue
 			}
 			if regClient.Token != "" {
-				digest, err := regClient.ResolveDigest(job.ImageRef)
-				if err != nil {
-					log.Printf("worker: resolve digest %s: %v", job.ImageRef, err)
-					id, cerr := st.CreateDeployment(job.Application, job.ImageRef, "failed")
-					if cerr == nil {
-						_ = st.FinishDeployment(id, "failed", err.Error())
+				// Payload voi sisältää digestin suoraan — silloin ei tarvita rekisterikyselyä.
+				if job.Digest == "" {
+					digest, err := regClient.ResolveDigest(job.ImageRef)
+					if err != nil {
+						log.Printf("worker: resolve digest %s: %v", job.ImageRef, err)
+						id, cerr := st.CreateDeployment(job.Application, job.ImageRef, "failed")
+						if cerr == nil {
+							_ = st.FinishDeployment(id, "failed", err.Error())
+						}
+						continue
 					}
-					continue
+					job.Digest = digest
 				}
-				job.Digest = digest
 				if err := regClient.Pull(job.ImageRef); err != nil {
 					log.Printf("worker: pull %s: %v", job.ImageRef, err)
-					id, cerr := st.CreateDeployment(job.Application, digest, "failed")
+					id, cerr := st.CreateDeployment(job.Application, job.Digest, "failed")
 					if cerr == nil {
 						_ = st.FinishDeployment(id, "failed", err.Error())
 					}

@@ -34,11 +34,19 @@ type PackageEvent struct {
 	Action  string `json:"action"` // "published" | "updated" | ...
 	Package struct {
 		Name           string `json:"name"`
-		PackageType    string `json:"package_type"` // "container" GHCR:lle
+		Namespace      string `json:"namespace"`    // esim. "xhawk"
+		PackageType    string `json:"package_type"` // "CONTAINER" GHCR:lle
 		HTMLURL        string `json:"html_url"`
 		PackageVersion struct {
+			Version           string `json:"version"` // sha256:... (jos digest-versio)
 			ContainerMetadata struct {
-				Tags []string `json:"tags"` // esim. ["latest", "abc1234"]
+				Tag struct {
+					Name   string `json:"name"`   // esim. "9775830"
+					Digest string `json:"digest"` // sha256:...
+				} `json:"tag"`
+				Manifest struct {
+					Digest string `json:"digest"` // manifest list -digesti
+				} `json:"manifest"`
 			} `json:"container_metadata"`
 		} `json:"package_version"`
 	} `json:"package"`
@@ -118,13 +126,13 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ignored", "reason": "action=" + event.Action})
 		return
 	}
-	if event.Package.PackageType != "" && event.Package.PackageType != "container" {
+	if event.Package.PackageType != "" && !strings.EqualFold(event.Package.PackageType, "container") {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ignored", "reason": "package_type=" + event.Package.PackageType})
 		return
 	}
 
 	// 4. Paketin yhdistäminen tunnetulle sovellukselle.
-	app, imageRef := h.matchApplication(&event)
+	app, imageRef, digest := h.matchApplication(&event)
 	if app == nil {
 		writeError(w, http.StatusNotFound, "package does not belong to any known application: "+event.Package.Name)
 		return
@@ -145,10 +153,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 6. Deployment-työ jonoon.
+	// 6. Deployment-työ jonoon. Digest tulee suoraan payloadista, jos siellä on.
 	job := deployment.Job{
 		Application: app.Name,
 		ImageRef:    imageRef,
+		Digest:      digest,
 		DeliveryID:  deliveryID,
 	}
 	if err := h.queue.Enqueue(job); err != nil {
@@ -183,21 +192,27 @@ func (h *Handler) verifySignature(header string, body []byte) bool {
 }
 
 // matchApplication yrittää yhdistää paketin rekisteröityyn sovellukseen.
-// Palauttaa sovelluksen ja image-viitteen (tagilla, jos payloadissa on).
-func (h *Handler) matchApplication(ev *PackageEvent) (*applications.Application, string) {
-	owner := strings.ToLower(ev.Repository.Owner.Login)
+// Palauttaa sovelluksen, image-viitteen (tagilla) ja digestin, jos payloadissa on.
+func (h *Handler) matchApplication(ev *PackageEvent) (*applications.Application, string, string) {
+	owner := strings.ToLower(ev.Package.Namespace)
+	if owner == "" {
+		owner = strings.ToLower(ev.Repository.Owner.Login)
+	}
 	name := strings.ToLower(ev.Package.Name)
-	tag := ""
-	if tags := ev.Package.PackageVersion.ContainerMetadata.Tags; len(tags) > 0 {
-		tag = tags[0]
+
+	cm := ev.Package.PackageVersion.ContainerMetadata
+	tag := cm.Tag.Name
+	digest := cm.Tag.Digest
+	if digest == "" {
+		digest = cm.Manifest.Digest
+	}
+	if digest == "" && strings.HasPrefix(ev.Package.PackageVersion.Version, "sha256:") {
+		digest = ev.Package.PackageVersion.Version
 	}
 
 	var candidates []string
 	if owner != "" && name != "" {
 		candidates = append(candidates, "ghcr.io/"+owner+"/"+name)
-	}
-	if host := registryHost(ev.Registry.URL); host != "" && name != "" {
-		candidates = append(candidates, host+"/"+owner+"/"+name)
 	}
 	for _, c := range candidates {
 		ref := c
@@ -205,13 +220,13 @@ func (h *Handler) matchApplication(ev *PackageEvent) (*applications.Application,
 			ref = c + ":" + tag
 		}
 		if app, ok := h.reg.ByImage(ref); ok {
-			return app, ref
+			return app, ref, digest
 		}
 		if app, ok := h.reg.ByImage(c); ok {
-			return app, c
+			return app, c, digest
 		}
 	}
-	return nil, ""
+	return nil, "", ""
 }
 
 // registryHost palauttaa rekisterin URL:n host-osan ilman skeemaa.

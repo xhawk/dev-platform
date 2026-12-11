@@ -40,17 +40,26 @@ func setup(t *testing.T) (*Handler, *store.Store, *deployment.Queue) {
 	return h, st, q
 }
 
+// packagePayload vastaa todellista GitHubin package-eventiä (ks. GHCR-dokumentaatio):
+// package_type on "CONTAINER", container_metadata.tag on objekti {name, digest}.
 func packagePayload() string {
 	return `{
 	  "action": "published",
 	  "package": {
 	    "name": "test-service",
-	    "package_type": "container",
-	    "html_url": "https://github.com/xhawk/test-service/pkgs/container/test-service",
-	    "package_version": {"container_metadata": {"tags": ["latest", "abc1234"]}}
+	    "namespace": "xhawk",
+	    "package_type": "CONTAINER",
+	    "html_url": "https://github.com/xhawk/packages/17737029",
+	    "package_version": {
+	      "version": "sha256:3214490484d97c32a5012b04d79fda82452dfbb98e18d63945d85cc60da54e3b",
+	      "container_metadata": {
+	        "tag": {"name": "9775830", "digest": "sha256:3214490484d97c32a5012b04d79fda82452dfbb98e18d63945d85cc60da54e3b"},
+	        "manifest": {"digest": "sha256:3214490484d97c32a5012b04d79fda82452dfbb98e18d63945d85cc60da54e3b"}
+	      }
+	    },
+	    "registry": {"url": "https://CONTAINER.pkg.github.com/xhawk"}
 	  },
-	  "repository": {"full_name": "xhawk/test-service", "owner": {"login": "xhawk"}},
-	  "registry": {"url": "https://ghcr.io"}
+	  "repository": {"full_name": "xhawk/test-service", "owner": {"login": "xhawk"}}
 	}`
 }
 
@@ -110,7 +119,7 @@ func TestPublishedPackageAccepted(t *testing.T) {
 	// Työ jonossa.
 	select {
 	case job := <-q.Jobs():
-		if job.Application != "test-service" || job.ImageRef != "ghcr.io/xhawk/test-service:latest" || job.DeliveryID != "d-1" {
+		if job.Application != "test-service" || job.ImageRef != "ghcr.io/xhawk/test-service:9775830" || job.DeliveryID != "d-1" || job.Digest != "sha256:3214490484d97c32a5012b04d79fda82452dfbb98e18d63945d85cc60da54e3b" {
 			t.Fatalf("job=%+v", job)
 		}
 	default:
@@ -222,7 +231,7 @@ func TestImageMatchingVariants(t *testing.T) {
 	}
 	for i, c := range cases {
 		body := fmt.Sprintf(`{"action":"published",
-			"package":{"name":%q,"package_type":"container","package_version":{"container_metadata":{"tags":[%q]}}},
+			"package":{"name":%q,"namespace":"xhawk","package_type":"CONTAINER","package_version":{"container_metadata":{"tag":{"name":%q,"digest":"sha256:deadbeef"}}}},
 			"repository":{"owner":{"login":%q}},"registry":{"url":"https://ghcr.io"}}`,
 			c.name, c.tag, c.owner)
 		rec := do(t, h, signedRequest(t, "package", fmt.Sprintf("d-m%d", i), body, testSecret))
