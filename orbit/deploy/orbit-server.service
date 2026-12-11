@@ -14,10 +14,14 @@ Requires=docker.service
 Type=simple
 WorkingDirectory=/opt/orbit
 EnvironmentFile=/etc/orbit/orbit.env
+# -addr :8090 (ei pelkkä 127.0.0.1), jotta Docker-kontit (esim. orbit-frontend
+# ORBIT_API_URL=http://100.123.237.50:8090) pääsevät admin-API:hin käsiksi.
+# 8090 on vain sisäverkon/Tailscale-verkon takana — julkinen Funnel vie vain
+# webhook-portin 8081 (127.0.0.1:8081) julki.
 ExecStart=/opt/orbit/orbit-server \
     -config /opt/orbit/config/applications.yaml \
     -db /var/lib/orbit/orbit.db \
-    -addr 127.0.0.1:8090 \
+    -addr :8090 \
     -webhook-addr 127.0.0.1:8081
 Restart=on-failure
 RestartSec=5

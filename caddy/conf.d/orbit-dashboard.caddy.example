@@ -1,5 +1,5 @@
 # Esimerkki: Orbit Dashboard näkyviin Caddyn kautta Tailscale-verkossa.
-# Admin API (127.0.0.1:8090) ei saa olla julkisen Funnelin takana —
+# Admin API (:8090, vain sisäverkko/Tailscale) ei saa olla julkisen Funnelin takana —
 # vain tämä dashboard-reitti Caddyn kautta, esim.:
 #
 #   orbit-api.home.arpa {

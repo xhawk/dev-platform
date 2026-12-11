@@ -9,6 +9,12 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     group_add:
       - "983"  # hostin docker-ryhmän gid
+    environment:
+      # Orbit-tila: sovellukset haetaan Orbit-serverin rekisteristä, ei Docker-socketista
+      # (vain rekisteröidyt sovellukset näkyvät, ei esim. caddy/orbit-frontend-kontteja).
+      # 100.123.237.50 = dev-platformin Tailscale-IP; orbit-server kuuntelee :8090:ssa
+      # vain sisäverkossa/Tailscale-verkossa (Funnel vie vain webhook-portin 8081 julki).
+      - ORBIT_API_URL=http://100.123.237.50:8090
     env_file:
       - .env
     networks:

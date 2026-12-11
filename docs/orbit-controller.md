@@ -54,11 +54,11 @@ cd orbit
 go build -o orbit-server ./cmd/orbit-server
 ORBIT_CONFIG=./config/applications.yaml \
 ORBIT_DB=/var/lib/orbit/orbit.db \
-ORBIT_ADDR=127.0.0.1:8090 \
+ORBIT_ADDR=:8090 \
 ORBIT_WEBHOOK_SECRET=<github-webhook-secret> \
 GHCR_USER=<ghcr-user> GHCR_READ_TOKEN=<ghcr-read-token> \
 ./orbit-server
-# admin API: 127.0.0.1:8090, julkinen webhook: 127.0.0.1:8081 (Funnel → 8081)
+# admin API: :8090 (vain sisäverkko/Tailscale), julkinen webhook: 127.0.0.1:8081 (Funnel → 8081)
 ```
 
 Flagit `-config`, `-db`, `-addr` toimivat myös suoraan.
@@ -137,12 +137,12 @@ Orbit-server kuuntelee kahta osoitetta:
 
 ```
 Internet → Tailscale Funnel :443 → 127.0.0.1:8081 (vain POST /webhooks/github)
-                                            → 127.0.0.1:8090 (admin API, vain yksityinen verkko/Tailscale)
+                                            → :8090 (admin API, vain sisäverkko/Tailscale; Docker-kontit esim. orbit-frontend käyttävät 100.123.237.50:8090)
 ```
 
 - `-webhook-addr` / `ORBIT_WEBHOOK_ADDR` (oletus `127.0.0.1:8081`): `webhook.PublicMux`
   palvelee VAIN `POST /webhooks/github` -reitityksen — `/api/*` ei ole julkisessa listenerissä.
-- `-addr` / `ORBIT_ADDR` (oletus `127.0.0.1:8090`): täysi admin-rajapinta, vain sisäverkko.
+- `-addr` / `ORBIT_ADDR` (oletus `127.0.0.1:8090`, tuotannossa `:8090`): täysi admin-rajapinta, vain sisäverkko/Tailscale — ei julkisen Funnelin takana.
 - Funnel-asetus VM 120:lla: `sudo sh orbit/deploy/setup-funnel.sh`
   (`tailscale funnel --bg 8081` → `https://dev-platform.tailcfd11e.ts.net` → localhost:8081).
 
@@ -162,7 +162,7 @@ dashboardin (`internal/api/dashboard.go`), joka pollaa 5 s välein:
 - `GET /api/webhooks/deliveries` — vastaanotetut GitHub-tapahtumat
 
 Dashboard on staattinen HTML/JS, ei erillistä frontend-buildia. Näkyvissä vain
-admin-rajapinnasta (127.0.0.1:8090); julkinen Funnel -listener ei palvele sitä.
+admin-rajapinnasta (:8090); julkinen Funnel -listener ei palvele sitä.
 Caddyn kautta näkyviin esim. `caddy/conf.d/orbit-dashboard.caddy.example`.
 
 ## Koko ketju valmis (vaiheet 1–6)

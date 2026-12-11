@@ -11,7 +11,7 @@ Dokumentaatio dev-platformille (192.168.50.28) — Proxmox-VM (carinae, VM 120),
 
 | Nimi | Osoite | Kontti | Kuvaus |
 |---|---|---|---|
-| Orbit | https://orbit.home.arpa | `orbit-frontend` | Dashboard: näyttää dev-platformin Docker-kontit |
+| Orbit | https://orbit.home.arpa | `orbit-frontend` | Dashboard: näyttää Orbit-rekisterin sovellukset (orbit-serverin API, ei kaikkia Docker-kontteja) |
 | test-service | https://test.home.arpa | `test-service` | Health-check -palvelu |
 | Caddy | — | `caddy` | Reverse proxy, portit 80/443 |
 

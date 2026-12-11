@@ -95,6 +95,6 @@ tailscale status                # 100.123.237.50, BackendState Running
 ```
 
 ## Huomioita
-- orbit-frontend tarvitsee docker.sockin (read-only) ja group_add 983 (hostin docker-gid) — ks. compose.yaml
+- orbit-frontend näyttää Orbit-rekisterin sovellukset orbit-serverin kautta (`ORBIT_API_URL` compose.yamlissa); docker.sock (read-only) + group_add 983 ovat mukana vain varajärjestelmänä
 - Orbit Controller tekee health checkin ja rollbackin edelliseen digestiin jos uusi versio failaa (ks. docs/orbit-controller.md)
 - Deployment tulee GHCR-julkaisun webhookilla (ei enää SSH:ta); vanha malli: docs/deployment.md

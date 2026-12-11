@@ -36,7 +36,7 @@ Reload: `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`
 ## Orbit Controller (käytössä)
 
 - Webhook: `POST https://dev-platform.tailcfd11e.ts.net/webhooks/github`
-  (Tailscale Funnel → VM:n portti 8081, vain webhook-reitti julki; admin API 127.0.0.1:8090 yksityinen).
+  (Tailscale Funnel → VM:n portti 8081, vain webhook-reitti julki; admin API :8090 vain sisäverkossa/Tailscale-verkossa).
 - Rekisteri: `orbit/config/applications.yaml` (GHCR-paketti → sovellus, compose-polku, domain).
 - Salaisuudet VM:llä `/etc/orbit/orbit.env`: `ORBIT_WEBHOOK_SECRET`, `GHCR_USER`, `GHCR_READ_TOKEN`.
 - Asennus: `orbit/deploy/orbit-server.service` + `orbit/deploy/setup-funnel.sh`.
@@ -65,7 +65,11 @@ poista sitten kyseisen sovelluksen SSH-deploy-job Actionsista.
 
 ## Huomioita
 
-- Kontit, jotka tarvitsevat Docker-socketin (esim. orbit-frontend), mounttaavat
-  `/var/run/docker.sock:/var/run/docker.sock:ro` ja lisäävät `group_add: ["983"]`.
+- orbit-frontend hakee sovellukset Orbit-serverin rekisteristä
+  (`ORBIT_API_URL=http://100.123.237.50:8090` compose.yamlissa), joten
+  dashboard näyttää vain rekisteröidyt sovellukset — ei kaikkia Docker-kontteja
+  (caddy, orbit-frontend). Docker-socketin mounttaus (`/var/run/docker.sock:ro`
+  + `group_add: ["983"]`) on mukana vain varajärjestelmänä, jos `ORBIT_API_URL`
+  ei ole asetettu.
 - Health check: Orbit pollaa kontin tilaa (`docker inspect`, `healthy`/`running`) ja tekee
   rollbackin edelliseen digestiin, jos uusi versio ei vastaa.
